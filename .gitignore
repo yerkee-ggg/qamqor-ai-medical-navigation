@@ -1,0 +1,7 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+data/local_data.json
+data/documents/*
+!data/documents/.gitkeep
