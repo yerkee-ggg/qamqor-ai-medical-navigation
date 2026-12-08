@@ -1,7 +1,7 @@
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QStackedWidget, QFrame, QMenu
+    QStackedWidget, QFrame, QMenu, QScrollArea
 )
 from app.db import DB
 from app.ui.auth_dialog import ChangePasswordDialog, ProfileDialog
@@ -54,6 +54,11 @@ class MainWindow(QMainWindow):
         header_l.addSpacing(22)
 
         self.nav_buttons = {}
+        nav_content = QWidget()
+        nav_content.setStyleSheet("background: transparent;")
+        nav_layout = QHBoxLayout(nav_content)
+        nav_layout.setContentsMargins(0, 0, 0, 0)
+        nav_layout.setSpacing(4)
         nav_items = [
             ("Басты бет", "home"),
             ("Пациенттер", "patients"),
@@ -72,10 +77,20 @@ class MainWindow(QMainWindow):
             button.setCheckable(True)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.clicked.connect(lambda checked=False, p=page: self.show_page(p))
-            header_l.addWidget(button)
+            nav_layout.addWidget(button)
             self.nav_buttons[page] = button
 
-        header_l.addStretch()
+        nav_scroll = QScrollArea()
+        nav_scroll.setObjectName("NavScroll")
+        nav_scroll.setWidgetResizable(True)
+        nav_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        nav_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        nav_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        nav_scroll.setMaximumHeight(54)
+        nav_scroll.setMinimumWidth(0)
+        nav_scroll.setWidget(nav_content)
+        header_l.addWidget(nav_scroll, 1)
+
         lang = QLabel("ҚАЗ")
         lang.setObjectName("Tiny")
         header_l.addWidget(lang)

@@ -33,8 +33,14 @@ class AIChatPage(QWidget):
 
         chat, chat_l = card()
         if not self.ai.client:
+            setup_message = self.ai.client_error
+            if not self.ai.api_key:
+                setup_message = (
+                    "AI қазір қосылмаған. .env файлына OPENAI_API_KEY енгізіп, "
+                    "қосымшаны қайта іске қосыңыз. Кілтті кодқа немесе GitHub-қа қоспаңыз."
+                )
             setup_notice = muted_label(
-                "AI агентінің API кілті орнатылмаған. Жобаның .env файлына OPENAI_API_KEY енгізілген соң сұрақтарға жауап береді."
+                setup_message
             )
             setup_notice.setObjectName("WarningText")
             chat_l.addWidget(setup_notice)
@@ -58,6 +64,9 @@ class AIChatPage(QWidget):
         self.message.setPlaceholderText("Мысалы: соңғы гемоглобин нәтижемді түсіндіріп беріңіз")
         self.message.returnPressed.connect(self.send)
         self.send_button = green_button("Жіберу", True)
+        self.send_button.setEnabled(bool(self.ai.client))
+        if not self.ai.client:
+            self.send_button.setToolTip(self.ai.client_error)
         self.send_button.clicked.connect(self.send)
         row.addWidget(self.message, 1)
         row.addWidget(self.send_button)
@@ -88,6 +97,9 @@ class AIChatPage(QWidget):
         return patient_id
 
     def send(self):
+        if not self.ai.client:
+            QMessageBox.information(self, "AI қосылмаған", self.ai.client_error)
+            return
         question = self.message.text().strip()
         if not question:
             return

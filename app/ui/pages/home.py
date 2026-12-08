@@ -45,7 +45,7 @@ class HomePage(QWidget):
         buttons.addStretch()
         left_layout.addLayout(buttons)
         left_layout.addStretch()
-        note = muted_label("ⓘ  Қазақ тілінде көмек     ◉  Деректеріңіз қорғалған")
+        note = muted_label("ⓘ  Қазақ тіліндегі көмек     ◉  Медициналық контекст AI-ға тек келісіміңізбен беріледі")
         left_layout.addWidget(note)
 
         visual = QFrame()
@@ -86,7 +86,7 @@ class HomePage(QWidget):
         feature_data = [
             ("✚", "Дәрігерді табу", "Мамандық, тіл және ыңғайлы уақыт бойынша өз дәрігеріңізді таңдаңыз.", "Дәрігерлерді қарау", "booking"),
             ("☷", "Құжаттарды AI арқылы түсіну", "PDF не суретті жүктеп, көрсеткіштерді қарапайым тілде түсініңіз.", "Құжатты жүктеу", "documents"),
-            ("♡", "Жеке үйлестіруші", "Дайындық, құжаттар және келесі қадамдар туралы көмек алыңыз.", "Көмек алу", "ai"),
+            ("♡", "AI көмекші", "Медициналық терминдер мен құжаттағы мәліметтерді түсінікті тілмен қараңыз.", "AI көмекшіні ашу", "ai"),
         ]
         for i, (icon, title_text, desc_text, link_text, target) in enumerate(feature_data):
             box, box_layout = card()
@@ -114,7 +114,7 @@ class HomePage(QWidget):
         for number, title_text, text in [
             ("01", "Дәрігерді таңдаңыз", "Мамандықты таңдап, өзіңізге ыңғайлы күн мен уақытқа жазылыңыз."),
             ("02", "Дайындалып, жолды біліңіз", "Еске салғыш пен дайындық тізімін алыңыз. Кабинетке дейінгі жолды көріңіз."),
-            ("03", "Қолдаумен жалғастырыңыз", "Үйлестірушімен байланыста болып, келесі қадамды бірге жоспарлаңыз."),
+            ("03", "Нәтижені бақылаңыз", "Құжаттарыңыз бен талдауларыңызды жеке кабинеттен қарап отырыңыз."),
         ]:
             col = QVBoxLayout()
             n = QLabel(number)
@@ -134,8 +134,8 @@ class HomePage(QWidget):
         support_title.setObjectName("CardTitle")
         support.addWidget(support_title)
         support.addStretch()
-        support.addWidget(muted_label("Үйлестірушіміз сізді тыңдап, келесі қадамды табуға көмектеседі."))
-        help_button = green_button("◌  Көмек алу")
+        support.addWidget(muted_label("AI көмекші медициналық ақпаратты түсіндіреді, бірақ дәрігердің орнын алмастырмайды."))
+        help_button = green_button("◌  AI көмекшіні ашу")
         help_button.clicked.connect(lambda: self.go_to("ai"))
         support.addWidget(help_button)
         root.addLayout(support)

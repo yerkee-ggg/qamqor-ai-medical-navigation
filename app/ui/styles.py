@@ -4,6 +4,12 @@ QMainWindow, QWidget#Root { background: #F4F8F6; }
 QStackedWidget#MainPages, QStackedWidget#MainPages > QWidget { background: #F4F8F6; }
 QWidget { font-size: 13px; }
 QFrame#Header { background: #FFFFFF; border-bottom: 1px solid #E3ECE7; }
+QScrollArea#NavScroll, QScrollArea#NavScroll QWidget#qt_scrollarea_viewport { background: transparent; border: 0; }
+QScrollBar:horizontal { background: #EAF2ED; height: 6px; margin: 0 4px; border: 0; border-radius: 3px; }
+QScrollBar::handle:horizontal { background: #C5D9CE; min-width: 28px; border-radius: 3px; }
+QScrollBar::handle:horizontal:hover { background: #9FBFAE; }
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0; border: 0; }
+QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal { background: transparent; }
 QFrame#Footer { background: #FFFFFF; border-top: 1px solid #E3ECE7; }
 QLabel#Brand { font-size: 22px; font-weight: 700; color: #101B19; }
 QLabel#BrandMark { background: #E4F4EB; color: #0A817B; border-radius: 9px; font-size: 18px; font-weight: 800; }
@@ -25,6 +31,7 @@ QLabel#SectionTitle { font-size: 21px; font-weight: 750; color: #121A17; }
 QLabel#CardTitle { font-size: 15px; font-weight: 700; color: #17211D; }
 QLabel#Muted { color: #596A63; font-size: 12px; }
 QLabel#Tiny { color: #64736D; font-size: 10px; }
+QLabel#WarningText { background: #FFF7DF; color: #725311; border: 1px solid #F1E2B7; border-radius: 8px; padding: 10px 12px; }
 QLabel#Tag { background: #E4F4E9; color: #0A756E; border-radius: 10px; padding: 5px 9px; font-size: 10px; font-weight: 700; }
 QLabel#Metric { color: #101915; font-size: 27px; font-weight: 800; }
 QFrame#Card { background: #FFFFFF; border: 1px solid #E4ECE7; border-radius: 13px; }
