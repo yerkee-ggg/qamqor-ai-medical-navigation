@@ -2,6 +2,7 @@ import base64
 import io
 import json
 from pathlib import Path
+import requests
 
 from app import config
 from app.db import DB
@@ -80,18 +81,24 @@ AGENT_TOOLS = [
 
 class AIService:
     def __init__(self):
+        self.provider = config.AI_PROVIDER
         self.api_key = config.OPENAI_API_KEY
-        self.model = config.OPENAI_MODEL
+        self.model = config.OLLAMA_MODEL if self.provider == "ollama" else config.OPENAI_MODEL
         self.client = None
         self.client_error = ""
-        if self.api_key:
+        if self.provider == "ollama":
+            # The OpenAI key is not used by Ollama; the model runs on this computer.
+            self.client = "ollama"
+        elif self.provider == "openai" and self.api_key:
             try:
                 from openai import OpenAI
                 self.client = OpenAI(api_key=self.api_key)
             except ImportError:
                 self.client_error = "OpenAI кітапханасы жоқ. requirements.txt бойынша тәуелділіктерді орнатыңыз."
+        elif self.provider == "openai":
+            self.client_error = "OpenAI үшін API кілті керек. Тегін жергілікті режимге AI_PROVIDER=ollama орнатыңыз."
         else:
-            self.client_error = "AI агентін қосу үшін жобаның .env файлындағы OPENAI_API_KEY параметрін толтыру керек. Кілтті кодқа не GitHub-қа қоспаңыз."
+            self.client_error = "AI_PROVIDER мәні ollama немесе openai болуы керек."
         self.clinics = ClinicRepository()
         self.doctors = DoctorRepository()
 
@@ -101,6 +108,19 @@ class AIService:
 
     def ask(self, question, context="", history=None):
         self._check_client()
+        if self.provider == "ollama":
+            messages = [{"role": "system", "content": MEDICAL_RULES}]
+            messages.extend(
+                {"role": item.get("role", "user"), "content": item.get("text", "")}
+                for item in (history or [])[-8:]
+                if item.get("role") in ("user", "assistant")
+            )
+            user_message = question.strip()
+            if context:
+                user_message += "\n\nРұқсат берілген медициналық контекст:\n" + context[:9000]
+            messages.append({"role": "user", "content": user_message})
+            return self._ask_ollama(messages, use_tools=True)
+
         input_items = [
             {"role": item.get("role", "user"), "content": item.get("text", "")}
             for item in (history or [])[-8:]
@@ -153,6 +173,74 @@ class AIService:
                 tool_choice="auto",
                 max_output_tokens=1200,
             )
+
+        raise RuntimeError("AI агенті тым көп құрал шақырды. Сұрағыңызды нақтылап қайта жіберіңіз.")
+
+    def _ollama_tool_specs(self):
+        specs = []
+        for item in AGENT_TOOLS:
+            function = {key: value for key, value in item.items() if key not in ("type", "strict")}
+            specs.append({"type": "function", "function": function})
+        return specs
+
+    def _ollama_chat(self, messages, use_tools=False):
+        payload = {
+            "model": self.model,
+            "messages": messages,
+            "stream": False,
+            "options": {"temperature": 0.2},
+        }
+        if use_tools:
+            payload["tools"] = self._ollama_tool_specs()
+        try:
+            response = requests.post(
+                f"{config.OLLAMA_BASE_URL}/api/chat", json=payload, timeout=(5, 300)
+            )
+        except requests.exceptions.ConnectionError as error:
+            raise RuntimeError(
+                "Жергілікті AI қосылмаған. Ollama-ны орнатып, `ollama pull "
+                f"{self.model}` орындаңыз, содан кейін қосымшаны қайта іске қосыңыз."
+            ) from error
+        except requests.exceptions.Timeout as error:
+            raise RuntimeError("Жергілікті AI ұзақ жауап беріп жатыр. Біраздан соң қайта көріңіз.") from error
+
+        if response.status_code == 404:
+            raise RuntimeError(
+                f"{self.model} моделі жүктелмеген. Терминалда `ollama pull {self.model}` орындаңыз."
+            )
+        if not response.ok:
+            raise RuntimeError(f"Ollama қатесі ({response.status_code}): {response.text[:500]}")
+        try:
+            return response.json().get("message", {})
+        except ValueError as error:
+            raise RuntimeError("Ollama түсініксіз жауап қайтарды.") from error
+
+    def _ask_ollama(self, messages, use_tools=False):
+        for _ in range(4):
+            message = self._ollama_chat(messages, use_tools=use_tools)
+            calls = message.get("tool_calls") or []
+            if not calls:
+                answer = (message.get("content") or "").strip()
+                if not answer:
+                    raise RuntimeError("AI бос жауап қайтарды. Сұрағыңызды басқаша қойып көріңіз.")
+                return answer
+
+            messages.append(message)
+            for call in calls:
+                function = call.get("function") or {}
+                name = function.get("name", "")
+                arguments = function.get("arguments", {})
+                try:
+                    if isinstance(arguments, str):
+                        arguments = json.loads(arguments)
+                    result = self._run_tool(name, arguments)
+                except (ValueError, TypeError, KeyError) as error:
+                    result = {"error": f"Құрал параметрлері жарамсыз: {error}"}
+                messages.append({
+                    "role": "tool",
+                    "tool_name": name,
+                    "content": json.dumps(result, ensure_ascii=False),
+                })
 
         raise RuntimeError("AI агенті тым көп құрал шақырды. Сұрағыңызды нақтылап қайта жіберіңіз.")
 
@@ -220,6 +308,34 @@ class AIService:
             "3) түсінікті қысқаша түсіндірме, 4) дәрігерге қоятын сұрақтар ретінде бер. "
             "Оқылмайтын деректерді ойдан толтырма, 'оқылмады' деп жаз. Диагноз қойма және ем тағайындама."
         )
+        if self.provider == "ollama":
+            images = []
+            if path.suffix.lower() == ".pdf":
+                try:
+                    import fitz
+                except ImportError as error:
+                    raise RuntimeError("PDF суретін AI-ға көрсету үшін PyMuPDF тәуелділігін орнатыңыз.") from error
+                with fitz.open(path) as pdf:
+                    if len(pdf) == 0:
+                        raise ValueError("PDF файлы бос.")
+                    for page in list(pdf)[:4]:
+                        pix = page.get_pixmap(matrix=fitz.Matrix(1.5, 1.5), alpha=False)
+                        images.append(base64.b64encode(pix.tobytes("png")).decode("ascii"))
+            else:
+                try:
+                    from PIL import Image, ImageOps
+                except ImportError as error:
+                    raise RuntimeError("Суретті AI-ға көрсету үшін Pillow тәуелділігін орнатыңыз.") from error
+                with Image.open(path) as source:
+                    image = ImageOps.exif_transpose(source).convert("RGB")
+                    image.thumbnail((2200, 2200))
+                    buffer = io.BytesIO()
+                    image.save(buffer, format="PNG", optimize=True)
+                images.append(base64.b64encode(buffer.getvalue()).decode("ascii"))
+            message = {"role": "user", "content": prompt, "images": images}
+            answer = self._ollama_chat([{"role": "system", "content": MEDICAL_RULES}, message])
+            return (answer.get("content") or "").strip()
+
         content = [{"type": "input_text", "text": prompt}]
         if path.suffix.lower() == ".pdf":
             import fitz

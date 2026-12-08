@@ -4,10 +4,6 @@ import shutil
 import uuid
 from pathlib import Path
 
-import fitz
-from PIL import Image
-import pytesseract
-
 from app import config
 from app.repositories import DocumentRepository, LabRepository, PatientRepository
 
@@ -45,6 +41,11 @@ class DocumentService:
         }
 
     def _read_pdf(self, path):
+        try:
+            import fitz
+        except ImportError as error:
+            raise RuntimeError("PDF құжаттарын оқу үшін PyMuPDF тәуелділігін орнатыңыз.") from error
+
         with fitz.open(path) as pdf:
             text = "\n".join(page.get_text("text") for page in pdf).strip()
             if text:
@@ -52,6 +53,10 @@ class DocumentService:
             # Сканерленген PDF болса, OCR бар кезде оқимыз. OCR жоқ болса, AI көру модулі оқи алады.
             if not config.TESSERACT_CMD:
                 return ""
+            try:
+                from PIL import Image
+            except ImportError as error:
+                raise RuntimeError("Сканерленген PDF құжаттарын оқу үшін Pillow тәуелділігін орнатыңыз.") from error
             parts = []
             for page in pdf:
                 pix = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
@@ -63,6 +68,11 @@ class DocumentService:
             return "\n".join(parts)
 
     def _read_image(self, path):
+        try:
+            from PIL import Image
+        except ImportError as error:
+            raise RuntimeError("Сурет құжаттарын оқу үшін Pillow тәуелділігін орнатыңыз.") from error
+
         image = Image.open(path)
         try:
             return self._ocr(image)
@@ -71,6 +81,11 @@ class DocumentService:
             return ""
 
     def _ocr(self, image):
+        try:
+            import pytesseract
+        except ImportError as error:
+            raise RuntimeError("OCR қолдану үшін pytesseract тәуелділігін орнатыңыз.") from error
+
         if config.TESSERACT_CMD:
             pytesseract.pytesseract.tesseract_cmd = config.TESSERACT_CMD
         return pytesseract.image_to_string(image, lang=config.OCR_LANG)

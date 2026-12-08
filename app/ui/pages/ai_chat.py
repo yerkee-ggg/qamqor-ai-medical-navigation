@@ -32,13 +32,15 @@ class AIChatPage(QWidget):
         ))
 
         chat, chat_l = card()
-        if not self.ai.client:
+        if self.ai.provider == "ollama":
+            setup_notice = muted_label(
+                f"Тегін жергілікті AI: {self.ai.model}. Ollama іске қосылып, модель жүктелген болуы керек. "
+                "Сұраулар мен келісім берген медициналық контекст осы компьютерде өңделеді."
+            )
+            setup_notice.setObjectName("InfoText")
+            chat_l.addWidget(setup_notice)
+        elif not self.ai.client:
             setup_message = self.ai.client_error
-            if not self.ai.api_key:
-                setup_message = (
-                    "AI қазір қосылмаған. .env файлына OPENAI_API_KEY енгізіп, "
-                    "қосымшаны қайта іске қосыңыз. Кілтті кодқа немесе GitHub-қа қоспаңыз."
-                )
             setup_notice = muted_label(
                 setup_message
             )

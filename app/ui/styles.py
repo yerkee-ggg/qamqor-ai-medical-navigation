@@ -32,6 +32,7 @@ QLabel#CardTitle { font-size: 15px; font-weight: 700; color: #17211D; }
 QLabel#Muted { color: #596A63; font-size: 12px; }
 QLabel#Tiny { color: #64736D; font-size: 10px; }
 QLabel#WarningText { background: #FFF7DF; color: #725311; border: 1px solid #F1E2B7; border-radius: 8px; padding: 10px 12px; }
+QLabel#InfoText { background: #E6F4EC; color: #205C4B; border: 1px solid #D3E9DC; border-radius: 8px; padding: 10px 12px; }
 QLabel#Tag { background: #E4F4E9; color: #0A756E; border-radius: 10px; padding: 5px 9px; font-size: 10px; font-weight: 700; }
 QLabel#Metric { color: #101915; font-size: 27px; font-weight: 800; }
 QFrame#Card { background: #FFFFFF; border: 1px solid #E4ECE7; border-radius: 13px; }
