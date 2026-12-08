@@ -1,0 +1,13 @@
+QAMQOR AI - WINDOWS SETUP
+
+IMPORTANT: Extract this archive directly into C:\QamqorAI (or another very short folder path).
+Do not run the project from Downloads or from several nested folders.
+
+1. Extract the archive to C:\QamqorAI.
+2. If you already have a configured .env file, copy it into this folder.
+   Keep your existing PostgreSQL password and API settings.
+3. Double-click setup_windows.bat and wait until it finishes.
+4. Double-click run_windows.bat.
+
+The setup script creates .venv and installs packages from requirements.txt.
+It does not create, delete, or modify your PostgreSQL database.
